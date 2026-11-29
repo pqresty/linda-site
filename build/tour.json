@@ -167,6 +167,66 @@
       "ticketUrl": "https://www.lustrabar.ru/product/14-fevralya-vs-linda/"
     },
     {
+      "id": "2027-03-04-stavropol-abrikos",
+      "date": "2027-03-04",
+      "city": "Ставрополь",
+      "venue": "Abrikos Arena",
+      "time": "19:00",
+      "status": "on_sale",
+      "source": "promoter",
+      "ticketUrl": "https://a-rec.ru/events/linda-stavropol-4-marta",
+      "salesUrl": "https://iframeab-pre12959.intickets.ru/node/78321782",
+      "analytics": {"metrika": 114758918, "vk": 3824312}
+    },
+    {
+      "id": "2027-03-05-krasnodar-port-219",
+      "date": "2027-03-05",
+      "city": "Краснодар",
+      "venue": "Порт 219",
+      "time": "19:00",
+      "status": "on_sale",
+      "source": "promoter",
+      "ticketUrl": "https://a-rec.ru/events/linda-krasnodar-5-marta",
+      "salesUrl": "https://iframeab-pre13012.intickets.ru/node/77728295",
+      "analytics": {"metrika": 114178565, "vk": 3813446}
+    },
+    {
+      "id": "2027-03-06-rostov-rodnya",
+      "date": "2027-03-06",
+      "city": "Ростов-на-Дону",
+      "venue": "клуб «Родня»",
+      "time": "19:00",
+      "status": "on_sale",
+      "source": "promoter",
+      "ticketUrl": "https://a-rec.ru/events/linda-rostov-na-donu-6-marta",
+      "salesUrl": "https://iframeab-pre13013.intickets.ru/node/77721992",
+      "analytics": {"metrika": 114178566, "vk": 3813447}
+    },
+    {
+      "id": "2027-03-07-voronezh-palazzo",
+      "date": "2027-03-07",
+      "city": "Воронеж",
+      "venue": "Palazzo Concert Hall",
+      "time": "19:00",
+      "status": "on_sale",
+      "source": "promoter",
+      "ticketUrl": "https://a-rec.ru/events/linda-voronezh-7-marta",
+      "salesUrl": "https://iframeab-pre13014.intickets.ru/node/77721994",
+      "analytics": {"metrika": 114178567, "vk": 3813449}
+    },
+    {
+      "id": "2027-03-08-tambov-h2o",
+      "date": "2027-03-08",
+      "city": "Тамбов",
+      "venue": "клуб H2O",
+      "time": "19:00",
+      "status": "on_sale",
+      "source": "promoter",
+      "ticketUrl": "https://a-rec.ru/events/linda-tambov-8-marta",
+      "salesUrl": "https://iframeab-pre12959.intickets.ru/node/78322802",
+      "analytics": {"metrika": 114758974, "vk": 3824313}
+    },
+    {
       "id": "2027-03-10-nsk-maximilians",
       "date": "2027-03-10",
       "city": "Новосибирск",

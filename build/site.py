@@ -44,11 +44,13 @@ def host(u):
     return m.group(1).lower() if m else ""
 
 def is_direct(ev, venues):
-    """Билет ведёт на площадку, если хост совпал с её сайтом
-    либо помечен вручную как оператор, выбранный площадкой."""
+    """Ссылка ведёт к площадке, её кассе или к организатору."""
     t = ev.get("ticketUrl")
     if not t: return False
-    if ev.get("source") == "venue": return True
+    if ev.get("source") == "venue":
+        return True
+    if ev.get("source") == "promoter" and not ev.get("aggregatorOk"):
+        return True
     vu = venue_url(ev, venues)
     if not vu: return False
     a, b = host(t), host(vu)
@@ -537,7 +539,7 @@ def main():
         direct = sum(1 for e in sold if is_direct(e, venues))
         agreed = sum(1 for e in sold if not is_direct(e, venues) and e.get("aggregatorOk"))
         print(f"собрано: {OUT}")
-        print(f"событий {len(events)} · в продаже {len(sold)} · на площадку {direct} · "
+        print(f"событий {len(events)} · в продаже {len(sold)} · к площадке или организатору {direct} · "
               f"агрегатор по договорённости {agreed} · осталось разобрать {len(sold)-direct-agreed}")
         for n in notes:
             print("  ·", n)
