@@ -1,17 +1,6 @@
 {
   "events": [
     {
-      "id": "2026-11-28-odn-rvb",
-      "date": "2026-11-28",
-      "city": "Одинцово",
-      "venue": "Руки Вверх! Бар",
-      "status": "on_sale",
-      "source": "venue",
-      "doors": "18:00",
-      "time": "19:30",
-      "ticketUrl": "https://odin.rvbar.ru/poster/konczert-lindy/"
-    },
-    {
       "id": "2026-12-05-msk-sisters",
       "date": "2026-12-05",
       "city": "Москва",
@@ -176,7 +165,10 @@
       "source": "promoter",
       "ticketUrl": "https://a-rec.ru/events/linda-stavropol-4-marta",
       "salesUrl": "https://iframeab-pre12959.intickets.ru/node/78321782",
-      "analytics": {"metrika": 114758918, "vk": 3824312}
+      "analytics": {
+        "metrika": 114758918,
+        "vk": 3824312
+      }
     },
     {
       "id": "2027-03-05-krasnodar-port-219",
@@ -188,7 +180,10 @@
       "source": "promoter",
       "ticketUrl": "https://a-rec.ru/events/linda-krasnodar-5-marta",
       "salesUrl": "https://iframeab-pre13012.intickets.ru/node/77728295",
-      "analytics": {"metrika": 114178565, "vk": 3813446}
+      "analytics": {
+        "metrika": 114178565,
+        "vk": 3813446
+      }
     },
     {
       "id": "2027-03-06-rostov-rodnya",
@@ -200,7 +195,10 @@
       "source": "promoter",
       "ticketUrl": "https://a-rec.ru/events/linda-rostov-na-donu-6-marta",
       "salesUrl": "https://iframeab-pre13013.intickets.ru/node/77721992",
-      "analytics": {"metrika": 114178566, "vk": 3813447}
+      "analytics": {
+        "metrika": 114178566,
+        "vk": 3813447
+      }
     },
     {
       "id": "2027-03-07-voronezh-palazzo",
@@ -212,7 +210,10 @@
       "source": "promoter",
       "ticketUrl": "https://a-rec.ru/events/linda-voronezh-7-marta",
       "salesUrl": "https://iframeab-pre13014.intickets.ru/node/77721994",
-      "analytics": {"metrika": 114178567, "vk": 3813449}
+      "analytics": {
+        "metrika": 114178567,
+        "vk": 3813449
+      }
     },
     {
       "id": "2027-03-08-tambov-h2o",
@@ -224,7 +225,10 @@
       "source": "promoter",
       "ticketUrl": "https://a-rec.ru/events/linda-tambov-8-marta",
       "salesUrl": "https://iframeab-pre12959.intickets.ru/node/78322802",
-      "analytics": {"metrika": 114758974, "vk": 3824313}
+      "analytics": {
+        "metrika": 114758974,
+        "vk": 3824313
+      }
     },
     {
       "id": "2027-03-10-nsk-maximilians",
