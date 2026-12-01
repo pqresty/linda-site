@@ -122,7 +122,11 @@
       "date": "2027-01-23",
       "city": "Батуми",
       "country": "GE",
-      "status": "not_on_sale"
+      "venue": "Teatro",
+      "doors": "22:00",
+      "status": "on_sale",
+      "source": "venue",
+      "ticketUrl": "https://teatro.ge/event/linda/"
     },
     {
       "id": "2027-02-12-msk-academ",
