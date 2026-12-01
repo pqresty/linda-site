@@ -160,6 +160,12 @@
       "ticketUrl": "https://www.lustrabar.ru/product/14-fevralya-vs-linda/"
     },
     {
+      "id": "2027-02-27-solnechnogorsk",
+      "date": "2027-02-27",
+      "city": "Солнечногорск",
+      "status": "not_on_sale"
+    },
+    {
       "id": "2027-03-04-stavropol-abrikos",
       "date": "2027-03-04",
       "city": "Ставрополь",
