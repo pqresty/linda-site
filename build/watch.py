@@ -19,6 +19,7 @@
 """
 import datetime, json, os, pathlib, subprocess, sys, time
 import urllib.error, urllib.parse, urllib.request
+from html import escape
 
 HERE    = pathlib.Path(__file__).parent
 TOUR    = HERE / "tour.json"
@@ -335,12 +336,13 @@ def report():
             # «не удалось сверить» в сводке не нужно: там площадки, которые
             # времени вовсе не публикуют, и список не меняется неделями.
             body = body.split("не удалось сверить")[0].strip() or "время везде совпадает"
-        out.append(f"<b>{title}</b>\n<pre>{body[:1500]}</pre>")
+        out.append(f"<b>{title}</b>\n<pre>{escape(body[:1500], quote=False)}</pre>")
 
     soon = [e for e in events() if e["status"] != "on_sale"]
     if soon:
         out.append("<b>Ещё без билетов</b>\n" + "\n".join(
-            f'· {human(e["date"])} — {e["city"]}' + (f' · {e["venue"]}' if e.get("venue") else "")
+            escape(f'· {human(e["date"])} — {e["city"]}' +
+                   (f' · {e["venue"]}' if e.get("venue") else ""), quote=False)
             for e in soon))
     say("\n\n".join(out))
     done_write(report=week)
