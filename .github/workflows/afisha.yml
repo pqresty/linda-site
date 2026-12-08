@@ -1,14 +1,7 @@
 name: Афиша
 
-# Идёт на серверах GitHub, а не на Маке. Маку тут делать нечего: launchd не
-# пускают в ~/Documents без Full Disk Access, и такие задачи ломаются молча.
-#
-# Расписание одно и ежечасное. Частые интервалы GitHub не выполняет: «каждые
-# 20 минут» на деле запускалось раз в три часа, и ответ «да» ждал полдня. Час
-# он держит надёжно, а внутри прогон полсотни минут слушает телеграм длинным
-# опросом — реакция приходит за секунды. Утренний вопрос и недельная сводка
-# идут тем же прогоном; во сколько именно — решает сам скрипт по московскому
-# времени, а не по тому, когда GitHub соизволил запуститься.
+# При AFISHA_RUNTIME=vps здесь остаётся только сводка. Очередь Telegram
+# читает один постоянный процесс на VPS.
 on:
   schedule:
     - cron: "7 * * * *"
@@ -38,6 +31,7 @@ jobs:
         with: { ref: source }
 
       - name: Разобрать накопившееся
+        if: ${{ vars.AFISHA_RUNTIME != 'vps' }}
         shell: bash
         run: python3 build/watch.py apply | tee /tmp/out.txt
 
@@ -46,7 +40,7 @@ jobs:
       # часу на стенных часах здесь не годится — расписание GitHub опаздывает,
       # и опоздавший прогон промахнулся бы мимо окна.
       - name: Спросить про прошедшие даты
-        if: ${{ !inputs.pending_only }}
+        if: ${{ vars.AFISHA_RUNTIME != 'vps' && !inputs.pending_only }}
         run: python3 build/watch.py ask
 
       - name: Недельная сводка
@@ -56,12 +50,13 @@ jobs:
 
       # Слушаем чат до конца часа. Нажали «Да, убрать» — выходим раньше и публикуем.
       - name: Слушать чат
-        if: ${{ !inputs.pending_only }}
+        if: ${{ vars.AFISHA_RUNTIME != 'vps' && !inputs.pending_only }}
         shell: bash
         run: |
           grep -q 'publish=1' /tmp/out.txt || python3 build/watch.py listen | tee -a /tmp/out.txt
 
       - name: Собрать и выложить
+        if: ${{ vars.AFISHA_RUNTIME != 'vps' }}
         run: |
           grep -q 'publish=1' /tmp/out.txt || { echo "публиковать нечего"; exit 0; }
           python3 build/site.py build

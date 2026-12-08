@@ -1,0 +1,14 @@
+[Unit]
+Description=Telegram bot for the Linda concert schedule
+
+[Service]
+WorkingDirectory=%h/.local/share/linda-afisha
+EnvironmentFile=%h/.config/linda-afisha/telegram.env
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 GIT_TERMINAL_PROMPT=0
+ExecStart=/usr/bin/python3 build/serve.py
+Restart=on-failure
+RestartSec=10
+UMask=0077
+
+[Install]
+WantedBy=default.target

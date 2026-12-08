@@ -187,6 +187,7 @@ def ask():
     if previous and previous.get("msg_id"):
         clear_keyboard(previous["msg_id"])
     print(f"спросил про {len(gone)} дат")
+    return True
 
 
 # ------------------------------------------------------------------ ответить
@@ -217,16 +218,13 @@ def listen(minutes=50):
     print("publish=0")
 
 
-def once(wait=0, detail=False):
+def once(wait=0, detail=False, persist=None):
     """Разбирает чат: ответ на заданный вопрос и всё остальное — в почтовый ящик.
 
     Печатает publish=1, если сайт надо перевыложить.
 
-    От повторов защищает только подтверждённый телеграму offset: он живёт на
-    стороне телеграма и переживает что угодно. Отметка времени в файле ящика
-    для этого не годится — она уже дважды подвела: сначала файл не сохранился,
-    и бот четырежды отрапортовал об одном письме, а потом фильтр «новее
-    записанного» молча съел письмо, отправленное секундой раньше другого.
+    Постоянный процесс сохраняет изменения до подтверждения offset.
+    Номер обновления защищает письма от повторов при сбое после сохранения.
 
     На вопрос «убрать?» отвечают только кнопки под самим сообщением — любой
     текст, что бы в нём ни было написано, всегда уходит в ящик как есть.
@@ -236,8 +234,8 @@ def once(wait=0, detail=False):
     p = json.loads(PENDING.read_text(encoding="utf-8")) if PENDING.exists() else None
 
     verdict, letters, last_id = None, [], 0
-    for u in tg("getUpdates", timeout=wait,
-                allowed_updates='["message","callback_query"]'):
+    updates = tg("getUpdates", timeout=wait, allowed_updates='["message","callback_query"]')
+    for u in updates:
         last_id = max(last_id, u.get("update_id", 0))
 
         cq = u.get("callback_query")
@@ -249,13 +247,12 @@ def once(wait=0, detail=False):
                 tg("answerCallbackQuery", callback_query_id=cq["id"],
                    **({} if current else {"text": "Этот вопрос уже не актуален"}))
             except SystemExit as error:
-                # GitHub может получить нажатие после истечения срока ответа
+                # Бот может получить нажатие после истечения срока ответа
                 # на всплывающее уведомление. Само нажатие ещё можно обработать.
                 if "query is too old" not in str(error).lower():
                     raise
-                print("кнопку нажали раньше, чем GitHub начал опрос")
+                print("Telegram уже не принимает ответ на всплывающее уведомление")
             if current:
-                clear_keyboard(p["msg_id"])
                 if cq.get("data") == REMOVE_YES: verdict = True
                 elif cq.get("data") == REMOVE_NO: verdict = False
             else:
@@ -270,22 +267,35 @@ def once(wait=0, detail=False):
         # словами, а не кнопкой. Скрипт их не понимает и понимать не должен —
         # он складывает их в ящик, разбирать буду я, когда мы сядем за сайт.
         #
-        # Никаких «только то, что новее записанного»: такой фильтр однажды
-        # молча съел письмо, отправленное на несколько секунд раньше другого,
-        # уже попавшего в ящик. От повторов защищает подтверждённый offset —
-        # телеграм одно и то же дважды не отдаёт, и этого достаточно.
         if t:
-            letters.append({"at": m.get("date", 0), "text": t})
+            letters.append({"at": m.get("date", 0), "text": t, "update_id": u["update_id"]})
 
-    # Говорим телеграму, докуда разобрали. Всё до этого номера он больше не
-    # отдаст — даже если наш файл состояния потеряется.
-    if last_id:
-        tg("getUpdates", offset=last_id + 1, limit=1, timeout=0)
+    if letters and INBOX.exists():
+        saved = {json.loads(line).get("update_id") for line in INBOX.read_text(encoding="utf-8").splitlines()}
+        letters = [letter for letter in letters if letter["update_id"] not in saved]
 
     if letters:
         with INBOX.open("a", encoding="utf-8") as f:
-            for l in letters:
-                f.write(json.dumps(l, ensure_ascii=False) + "\n")
+            for letter in letters:
+                f.write(json.dumps(letter, ensure_ascii=False) + "\n")
+
+    if verdict:
+        remove_past_events(p)
+    if verdict is not None:
+        PENDING.unlink()
+
+    if persist and (letters or verdict is not None):
+        persist()
+    elif verdict:
+        subprocess.run([sys.executable, str(HERE / "site.py"), "build"], check=True)
+        subprocess.run([sys.executable, str(HERE / "deploy.py")], check=True)
+
+    if last_id:
+        tg("getUpdates", offset=last_id + 1, limit=1, timeout=0)
+
+    if verdict is not None:
+        clear_keyboard(p["msg_id"])
+    if letters:
         n = len(letters)
         say(("Записал." if n == 1 else
              f"Записал, {n} {plural(n, 'письмо', 'письма', 'писем')}.")
@@ -293,32 +303,26 @@ def once(wait=0, detail=False):
               "и выложу после твоего слова.")
         print(f"в ящик легло {len(letters)}")
 
-    if verdict is None:
-        return (False, bool(letters)) if detail else False
-
-    PENDING.unlink()
-    if not verdict:
+    if verdict is False:
         say("Хорошо, оставляю как есть. Спрошу снова, когда появится ещё одна прошедшая дата.")
         print("сказано «нет»")
-        return (False, bool(letters)) if detail else False
+    elif verdict:
+        say("Убрал " + ", ".join(human(x) for x in p["dates"]) + ". Афиша обновится после публикации сайта.")
+    return (bool(verdict), bool(letters)) if detail else bool(verdict)
 
+
+def remove_past_events(question):
     # Вычёркиваем даты из самих данных. Сборка их и так не показывает, но в
     # tour.json они остаются — и тогда вопрос про них приходил бы каждое утро
     # до скончания века. История не теряется: она в истории репозитория.
     d = json.loads(TOUR.read_text(encoding="utf-8"))
-    ids   = set(p.get("ids") or [])
-    dates = set(p.get("dates") or [])
+    ids   = set(question.get("ids") or [])
+    dates = set(question.get("dates") or [])
     keep  = (lambda e: e["id"] not in ids) if ids else (lambda e: e["date"] not in dates)
     before = len(d["events"])
     d["events"] = [e for e in d["events"] if keep(e)]
     TOUR.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"вычеркнуто из данных: {before - len(d['events'])}")
-
-    subprocess.run([sys.executable, str(HERE / "site.py"), "build"], check=True)
-    subprocess.run([sys.executable, str(HERE / "deploy.py")],        check=True)
-    say("Убрал " + ", ".join(human(x) for x in p["dates"]) + ". Сайт обновлён.")
-    return (True, bool(letters)) if detail else True
-
 
 # ------------------------------------------------------------------- сводка
 def report():
