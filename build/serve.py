@@ -11,10 +11,10 @@ ROOT = watch.HERE.parent
 SITE = ROOT / "site"
 
 
-def git(*args, cwd=ROOT, check=True):
+def git(*args, cwd=None, check=True):
     return subprocess.run(
         ["git", "-c", "user.name=Афиша", "-c", "user.email=actions@github.com", *args],
-        cwd=cwd, check=check, timeout=60,
+        cwd=cwd or ROOT, check=check, timeout=60,
     )
 
 
