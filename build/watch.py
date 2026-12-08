@@ -164,9 +164,9 @@ def ask():
     if not gone:
         print("прошедших дат нет — молчим"); return
 
-    if PENDING.exists():
-        p = json.loads(PENDING.read_text(encoding="utf-8"))
-        asked = datetime.datetime.fromisoformat(p["asked"])
+    previous = json.loads(PENDING.read_text(encoding="utf-8")) if PENDING.exists() else None
+    if previous:
+        asked = datetime.datetime.fromisoformat(previous["asked"])
         if datetime.datetime.now(datetime.timezone.utc) - asked < PATIENCE:
             print("вопрос уже задан, ждём ответа"); return
 
@@ -184,6 +184,8 @@ def ask():
         "msg_id": msg["message_id"],
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     done_write(ask=today)
+    if previous and previous.get("msg_id"):
+        clear_keyboard(previous["msg_id"])
     print(f"спросил про {len(gone)} дат")
 
 
@@ -243,8 +245,14 @@ def once(wait=0, detail=False):
             if str(cq.get("message", {}).get("chat", {}).get("id")) != str(CHAT):
                 continue
             current = bool(p) and cq.get("message", {}).get("message_id") == p.get("msg_id")
-            tg("answerCallbackQuery", callback_query_id=cq["id"],
-               **({} if current else {"text": "Этот вопрос уже не актуален"}))
+            try:
+                tg("answerCallbackQuery", callback_query_id=cq["id"],
+                   **({} if current else {"text": "Этот вопрос уже не актуален"}))
+            except SystemExit as error:
+                # GitHub может получить нажатие после истечения срока ответа
+                # на всплывающее уведомление. Само нажатие ещё можно обработать.
+                if "query is too old" not in str(error).lower():
+                    raise
             if current:
                 clear_keyboard(p["msg_id"])
                 if cq.get("data") == REMOVE_YES: verdict = True
@@ -313,10 +321,10 @@ def once(wait=0, detail=False):
 def report():
     """Раз в неделю: чего у нас нет в афише и что перестало работать.
 
-    По тому же правилу, что и вопрос: понедельник, десять утра по Москве или
-    первая возможность после."""
+    С понедельника, 10:00 по Москве. Если отправка не удалась,
+    повторяем при следующем запуске на той же неделе."""
     now = msk()
-    if now.weekday() != 0 or now.hour < 10:
+    if now.weekday() == 0 and now.hour < 10:
         print(f"не время для сводки ({now:%a %H:%M} мск)"); return
     week = f"{now.isocalendar().year}-{now.isocalendar().week}"
     if done_read().get("report") == week:
