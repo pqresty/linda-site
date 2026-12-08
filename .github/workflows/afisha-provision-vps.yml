@@ -8,8 +8,8 @@ jobs:
       - name: Зашифровать конфигурацию публичным ключом VPS
         shell: bash
         env:
-          BOT_TOKEN: \${{ secrets.TG_TOKEN }}
-          BOT_CHAT: \${{ secrets.TG_CHAT }}
+          BOT_TOKEN: ${{ secrets.TG_TOKEN }}
+          BOT_CHAT: ${{ secrets.TG_CHAT }}
         run: |
           test -n "$BOT_TOKEN" && test -n "$BOT_CHAT"
           cat >"$RUNNER_TEMP/afisha-public.pem" <<'PEM'
@@ -32,6 +32,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: afisha-vps-config
-          path: \${{ runner.temp }}/afisha-config.bin
+          path: ${{ runner.temp }}/afisha-config.bin
           retention-days: 1
           if-no-files-found: error
