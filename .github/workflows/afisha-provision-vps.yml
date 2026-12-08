@@ -1,0 +1,37 @@
+name: Подготовить конфигурацию бота для VPS
+on: workflow_dispatch
+permissions: {}
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Зашифровать конфигурацию публичным ключом VPS
+        shell: bash
+        env:
+          BOT_TOKEN: \${{ secrets.TG_TOKEN }}
+          BOT_CHAT: \${{ secrets.TG_CHAT }}
+        run: |
+          test -n "$BOT_TOKEN" && test -n "$BOT_CHAT"
+          cat >"$RUNNER_TEMP/afisha-public.pem" <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA5ep9kxnFcTvOqGzcy8L2
+          ZBXrAQzwFsYMVM4g33wBO5VFnRL4tu6dEuuiwxB4OlCBK3Fh7KpDSxBd1vOAQ3hb
+          sVV1vY1l6y7l2/jy5uKdq1DKUC6EWT7zjlZmixXHUyD8Xx82VUqjmlp43x/V3IU3
+          6aeN2JojrbWCW1qkzDeRNAzJ83Crwy3azSBKCgybrobR+XsTjV4VPBhOxgvtMmcJ
+          KLlHFJT0QM7jQmEb6zm1+LRZroLMmGWABemh0qg4gHvAWkKyNhM9CaQ+hsGBRrt6
+          RUGyItE5s4gsXVuPnVVSKDg5m9YVygyhOM21DRz+ZhCcMLvjTS8UjQT1tWEMrEvP
+          9yl5qI6rX6wIuv7otEylUYIToO4LhCpY8lR+lh9T3cUDFhZATCuy4nt0c3l6Zla4
+          YPwPHAxxmfqEZOL1SSZg5jpgjP/Fp+fKSkyCTY12rZyS72OFbhr1p3Ma75fwU/uB
+          rPD6xHM9gQlK59vo4m148OtoXmcibSgDV2QmiPMYGIEZAgMBAAE=
+          -----END PUBLIC KEY-----
+          PEM
+          printf 'TG_TOKEN=%s\nTG_CHAT=%s\n' "$BOT_TOKEN" "$BOT_CHAT" |
+            openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/afisha-public.pem" \
+              -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -out "$RUNNER_TEMP/afisha-config.bin"
+      - name: Передать зашифрованный файл
+        uses: actions/upload-artifact@v4
+        with:
+          name: afisha-vps-config
+          path: \${{ runner.temp }}/afisha-config.bin
+          retention-days: 1
+          if-no-files-found: error
