@@ -11,8 +11,17 @@ name: Афиша
 # времени, а не по тому, когда GitHub соизволил запуститься.
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
+    inputs:
+      pending_only:
+        description: "Обработать очередь Telegram без новых вопросов и сводки"
+        type: boolean
+        default: false
+
+concurrency:
+  group: afisha-telegram
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -29,6 +38,7 @@ jobs:
         with: { ref: source }
 
       - name: Разобрать накопившееся
+        shell: bash
         run: python3 build/watch.py apply | tee /tmp/out.txt
 
       # Когда спрашивать и когда слать сводку, решает сам скрипт: «шесть утра
@@ -36,14 +46,18 @@ jobs:
       # часу на стенных часах здесь не годится — расписание GitHub опаздывает,
       # и опоздавший прогон промахнулся бы мимо окна.
       - name: Спросить про прошедшие даты
+        if: ${{ !inputs.pending_only }}
         run: python3 build/watch.py ask
 
       - name: Недельная сводка
+        if: ${{ !inputs.pending_only }}
         continue-on-error: true
         run: python3 build/watch.py report
 
       # Слушаем чат до конца часа. Нажали «Да, убрать» — выходим раньше и публикуем.
       - name: Слушать чат
+        if: ${{ !inputs.pending_only }}
+        shell: bash
         run: |
           grep -q 'publish=1' /tmp/out.txt || python3 build/watch.py listen | tee -a /tmp/out.txt
 

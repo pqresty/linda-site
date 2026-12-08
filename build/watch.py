@@ -253,10 +253,13 @@ def once(wait=0, detail=False):
                 # на всплывающее уведомление. Само нажатие ещё можно обработать.
                 if "query is too old" not in str(error).lower():
                     raise
+                print("кнопку нажали раньше, чем GitHub начал опрос")
             if current:
                 clear_keyboard(p["msg_id"])
                 if cq.get("data") == REMOVE_YES: verdict = True
                 elif cq.get("data") == REMOVE_NO: verdict = False
+            else:
+                print("нажата кнопка под старым вопросом")
             continue
 
         m = u.get("message") or {}
