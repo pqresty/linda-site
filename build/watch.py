@@ -307,7 +307,9 @@ def once(wait=0, detail=False, persist=None):
         say("Хорошо, оставляю как есть. Спрошу снова, когда появится ещё одна прошедшая дата.")
         print("сказано «нет»")
     elif verdict:
-        say("Убрал " + ", ".join(human(x) for x in p["dates"]) + ". Афиша обновится после публикации сайта.")
+        dates = ", ".join(human(date) for date in p["dates"])
+        say(f"Убрал из расписания: {dates}. Сайт обновится автоматически. "
+            "Больше ничего делать не нужно.")
     return (bool(verdict), bool(letters)) if detail else bool(verdict)
 
 
