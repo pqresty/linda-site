@@ -1,17 +1,6 @@
 {
   "events": [
     {
-      "id": "2026-12-12-kaliningrad-vagonka",
-      "date": "2026-12-12",
-      "time": "20:00",
-      "city": "Калининград",
-      "country": "RU",
-      "venue": "Вагонка",
-      "ticketUrl": "https://pyramida.info/tickets/linda_62170807",
-      "status": "on_sale",
-      "source": "venue"
-    },
-    {
       "id": "2026-12-16-msk-petter",
       "date": "2026-12-16",
       "time": "21:00",
