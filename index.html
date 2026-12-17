@@ -765,6 +765,34 @@
     "availability": "https://schema.org/InStock",
     "validFrom": "2027-04-02"
    }
+  },
+  {
+   "@type": "MusicEvent",
+   "name": "Линда — концерт в городе Петропавловск",
+   "startDate": "2027-04-03T20:00",
+   "eventStatus": "https://schema.org/EventScheduled",
+   "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+   "location": {
+    "@type": "Place",
+    "address": {
+     "@type": "PostalAddress",
+     "addressLocality": "Петропавловск",
+     "addressCountry": "KZ"
+    },
+    "name": "Brown Street",
+    "url": "https://parkcitykrk.tilda.ws/brownstreet"
+   },
+   "performer": {
+    "@id": "https://lindaconcerts.ru/#artist"
+   },
+   "image": "https://lindaconcerts.ru/assets/og/og-cover.jpg?v=dfa7506f",
+   "url": "https://lindaconcerts.ru/",
+   "offers": {
+    "@type": "Offer",
+    "url": "https://ticketon.kz/concerts/event/linda-petropavlovsk",
+    "availability": "https://schema.org/InStock",
+    "validFrom": "2026-12-16T00:00:00+05:00"
+   }
   }
  ]
 }
@@ -1060,8 +1088,14 @@ span.row__v{border-bottom:0}
   .row__d{grid-column:1;grid-row:1 / span 2;font-size:25px}
   .row__m{grid-column:2;grid-row:1;font-size:10.5px;letter-spacing:.1em}
   .row__c{grid-column:2;grid-row:2;font-size:18px;gap:1px}
+  .row__city{display:flex;flex-wrap:wrap;align-items:center;gap:3px .3em}
+  .row__f{margin-left:0}
   .row__v{font-size:12.5px}
   .row__b{grid-column:3;grid-row:1 / span 2;align-self:center;padding:9px 14px;font-size:10.5px;letter-spacing:.14em}
+}
+@media (max-width:350px){
+  .row{grid-template-columns:34px minmax(0,1fr) auto;column-gap:8px}
+  .row__c{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @supports not (background-attachment:fixed){.afisha__bg{background-attachment:scroll}}
@@ -1263,6 +1297,12 @@ span.row__v{border-bottom:0}
     <span class="row__m">пт · 19:00</span>
     <span class="row__c"><span class="row__city">Омск</span><a class="row__v" href="https://angar-club.ru/" target="_blank" rel="noopener noreferrer">Клуб «Ангар»</a></span>
     <a class="row__b" href="https://omsk.kassy.ru/events/koncerty-i-shou/2-17967/" target="_blank" rel="noopener noreferrer">Билеты</a>
+  </div>
+  <div class="row">
+    <span class="row__d">03</span>
+    <span class="row__m">сб · 20:00</span>
+    <span class="row__c"><span class="row__city">Петропавловск<i class="row__f">Казахстан</i></span><a class="row__v" href="https://parkcitykrk.tilda.ws/brownstreet" target="_blank" rel="noopener noreferrer">Brown Street</a></span>
+    <a class="row__b" href="https://ticketon.kz/concerts/event/linda-petropavlovsk" target="_blank" rel="noopener noreferrer">Билеты</a>
   </div>
 </div>
   </div>

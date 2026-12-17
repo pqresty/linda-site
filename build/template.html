@@ -323,8 +323,14 @@ span.row__v{border-bottom:0}
   .row__d{grid-column:1;grid-row:1 / span 2;font-size:25px}
   .row__m{grid-column:2;grid-row:1;font-size:10.5px;letter-spacing:.1em}
   .row__c{grid-column:2;grid-row:2;font-size:18px;gap:1px}
+  .row__city{display:flex;flex-wrap:wrap;align-items:center;gap:3px .3em}
+  .row__f{margin-left:0}
   .row__v{font-size:12.5px}
   .row__b{grid-column:3;grid-row:1 / span 2;align-self:center;padding:9px 14px;font-size:10.5px;letter-spacing:.14em}
+}
+@media (max-width:350px){
+  .row{grid-template-columns:34px minmax(0,1fr) auto;column-gap:8px}
+  .row__c{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @supports not (background-attachment:fixed){.afisha__bg{background-attachment:scroll}}

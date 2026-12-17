@@ -289,6 +289,19 @@
       "status": "on_sale",
       "source": "operator",
       "ticketUrl": "https://omsk.kassy.ru/events/koncerty-i-shou/2-17967/"
+    },
+    {
+      "id": "2027-04-03-petropavlovsk-brown-street",
+      "date": "2027-04-03",
+      "time": "20:00",
+      "city": "Петропавловск",
+      "country": "KZ",
+      "venue": "Brown Street",
+      "status": "on_sale",
+      "source": "operator",
+      "aggregatorOk": true,
+      "validFrom": "2026-12-16T00:00:00+05:00",
+      "ticketUrl": "https://ticketon.kz/concerts/event/linda-petropavlovsk"
     }
   ],
   "ignored": [

@@ -229,7 +229,7 @@ def jsonld(events, venues):
                 "@type": "Offer",
                 "url": e["ticketUrl"],
                 "availability": "https://schema.org/InStock",
-                "validFrom": e["date"],
+                "validFrom": e.get("validFrom", e["date"]),
             }
         graph.append(ev)
 
