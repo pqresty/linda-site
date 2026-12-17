@@ -23,6 +23,14 @@ def check(result, events=(EVENT,), ignored=()):
 
 
 class Comparison(unittest.TestCase):
+    def test_march_venues(self):
+        for city, name, alias in (
+            ("Нальчик", "Дом молодёжи", "ДК профсоюзов «Эльбрус»"),
+            ("Нальчик", "Дом молодёжи", "Дом молодёжи (ex. Дом культуры профсоюзов)"),
+            ("Ессентуки", "Зал им. Ф. И. Шаляпина", "КЗ им. Ф.И. Шаляпина"),
+        ):
+            self.assertEqual(r.key(city, name), r.key(city, alias))
+
     def test_prefer_club(self):
         found = r.Results(shows={SHOW})
         r.kare(CARD, found, NOW.date())

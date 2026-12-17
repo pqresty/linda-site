@@ -245,6 +245,28 @@
       "ticketUrl": "https://go.maximilians.ru/krs?event=23140"
     },
     {
+      "id": "2027-03-13-nalchik",
+      "date": "2027-03-13",
+      "city": "Нальчик",
+      "venue": "Дом молодёжи",
+      "time": "19:00",
+      "status": "on_sale",
+      "source": "operator",
+      "ticketUrl": "https://afisha.yandex.ru/nalchik/concert/linda-16",
+      "validFrom": "2026-12-14T20:13:00+03:00"
+    },
+    {
+      "id": "2027-03-14-essentuki",
+      "date": "2027-03-14",
+      "city": "Ессентуки",
+      "venue": "Зал им. Ф. И. Шаляпина",
+      "time": "19:00",
+      "status": "on_sale",
+      "source": "operator",
+      "ticketUrl": "https://essentuki.kassy.ru/events/koncerty-i-shou/6-1092/",
+      "validFrom": "2026-12-17T09:42:15+03:00"
+    },
+    {
       "id": "2027-03-18-msk-disco-hit",
       "date": "2027-03-18",
       "city": "Москва",
