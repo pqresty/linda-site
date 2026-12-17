@@ -3,7 +3,7 @@
 
   python3 site.py build   — проверить данные и собрать index.html
   python3 site.py check   — проверить, что все ссылки живые
-  python3 site.py scan    — сверить наши даты с афишей на rolld.ru
+  python3 site.py scan    — сверить даты и билеты с внешними афишами
   python3 site.py times   — сверить время начала с сайтами площадок
 
 Редактируется только tour.json. День недели считается сам — руками не вводить.
@@ -425,101 +425,14 @@ def check_links():
 
 # ---------------------------------------------------------------- сверка
 def scan(events, ignored=()):
-    """Тянет афишу артиста с rolld и показывает, чего у нас нет.
+    """Тот же отчёт, что в Telegram, без отправки и записи состояния."""
+    import reconcile
+    today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3))).date()
+    lines, proposals = reconcile.review({"events": events, "ignored": ignored}, today)
+    print("\n".join(lines))
+    for event, show in proposals:
+        print("Добавить билеты?", reconcile.label(event), show.url)
 
-    Читает машинную разметку ld+json, а не видимый текст. В тексте у строк
-    нет года: 19 августа там значит 2027-й, а разбор по дню и месяцу считал
-    это пропущенной датой 2026-го и выдавал ложную тревогу — на Petter, у
-    которого стоит абонемент на каждый месяц, таких «пропаж» набиралось пять.
-    """
-    def fetch(u):
-        return urllib.request.urlopen(
-            urllib.request.Request(u, headers=UA), timeout=30
-        ).read().decode("utf-8", "ignore")
-
-    try:
-        raw = fetch("https://rolld.ru/artist/linda")
-    except Exception as e:
-        print("не удалось получить rolld.ru/artist/linda:", e); return
-
-    found = []
-    def walk(o):
-        if isinstance(o, dict):
-            if o.get("@type") in ("Event", "MusicEvent") and o.get("startDate"):
-                loc  = o.get("location") if isinstance(o.get("location"), dict) else {}
-                addr = loc.get("address") if isinstance(loc.get("address"), dict) else {}
-                found.append({"date": o["startDate"][:10], "time": o["startDate"][11:16],
-                              "city": addr.get("addressLocality") or "?",
-                              "venue": loc.get("name") or "?", "url": o.get("url", "")})
-            for v in o.values(): walk(v)
-        elif isinstance(o, list):
-            for v in o: walk(v)
-    def dig(page):
-        for b in re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', page, re.S):
-            try: walk(json.loads(b))
-            except Exception: pass
-
-    dig(raw)
-    if not found:
-        # С августа 2026 на странице артиста дат нет вовсе — только ItemList со
-        # ссылками на события, а startDate уехал на сами страницы. Значит идём
-        # по ссылкам. Сорок штук, поэтому в несколько потоков.
-        urls = []
-        for b in re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', raw, re.S):
-            try: o = json.loads(b)
-            except Exception: continue
-            if isinstance(o, dict) and o.get("@type") == "ItemList":
-                urls = [i.get("url") for i in o.get("itemListElement", []) if i.get("url")]
-        if not urls:
-            print("на странице артиста нет ни дат, ни списка событий — вёрстка снова другая")
-            return
-        print(f"на странице артиста дат нет, читаю {len(urls)} страниц событий…")
-        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
-            for page in ex.map(lambda u: (lambda: fetch(u))() if u else "", urls):
-                if page: dig(page)
-    if not found:
-        print("в разметке rolld событий не найдено — возможно, поменялась вёрстка"); return
-
-    def norm(c):
-        c = (c or "").lower().replace("ё", "е")
-        return {"санкт-петербург": "спб", "москва": "мск", "королев": "королев"}.get(c, c)
-
-    ours = {(e["date"], norm(e["city"])) for e in events}
-    # решённое однажды не показываем снова: список в tour.json, ключ ignored
-    skip = {(i["date"], norm(i["city"])): (i["city"], i.get("reason", "")) for i in ignored}
-    lo = min(e["date"] for e in events)
-    hi = max(e["date"] for e in events)
-    print(f"наш период: {lo} … {hi}, у нас {len(events)} дат; на rolld {len(found)}")
-
-    inside  = [f for f in found if lo <= f["date"] <= hi
-               and (f["date"], norm(f["city"])) not in ours
-               and (f["date"], norm(f["city"])) not in skip]
-    after   = [f for f in found if f["date"] > hi]
-    same    = {}
-    for f in found:
-        same.setdefault(f["date"], []).append(f)
-
-    if inside:
-        print("в нашем периоде есть на rolld, у нас нет:")
-        for f in sorted(inside, key=lambda x: x["date"]):
-            print(f"  {f['date']} {f['time']}  {f['city']} · {f['venue']}")
-    else:
-        print("в нашем периоде расхождений нет")
-    if skip:
-        print(f"пропущено по прежним решениям: {len(skip)}")
-        for (d, _), (city, reason) in sorted(skip.items()):
-            print(f"  {d} {city} — {reason}")
-
-    clash = [d for d, fs in same.items() if len({norm(x['city']) for x in fs}) > 1]
-    if clash:
-        print("на rolld два города в один день — стоит уточнить у промоутеров:")
-        for d in sorted(clash):
-            print(f"  {d}: " + "; ".join(f"{x['city']} · {x['venue']}" for x in same[d]))
-
-    if after:
-        print(f"позже нашего периода: {len(after)} дат — ближайшие:")
-        for f in sorted(after, key=lambda x: x["date"])[:4]:
-            print(f"  {f['date']} {f['time']}  {f['city']} · {f['venue']}")
 
 # ---------------------------------------------------------------- запуск
 def main():

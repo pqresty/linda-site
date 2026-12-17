@@ -1,6 +1,6 @@
 {
   "домен": "lindaconcerts.ru",
-  "снято": "2026-09-07",
+  "снято": "2026-12-17",
   "зачем": "эталон для сверки при переезде зоны с Host-0 на отдельный DNS",
   "записи": {
     "lindaconcerts.ru": {
@@ -15,6 +15,7 @@
         "20 mx2.hosting.reg.ru."
       ],
       "TXT": [
+        "google-site-verification=0JRwrCDXP2TssBWpM3nihiw_zg55gqJOB0c0irFjqSw",
         "v=spf1 ip4:37.140.192.194 a mx include:_spf.hosting.reg.ru ~all"
       ],
       "NS": [

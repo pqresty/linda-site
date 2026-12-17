@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Утренний присмотр за афишей. Работает на серверах GitHub, не на Маке.
+"""Утренний присмотр за афишей. Работает на VPS, GitHub Actions служит резервом.
 
   python3 watch.py ask     — вчера был концерт? спросить в телеграме
   python3 watch.py apply   — разобрать чат один раз
@@ -17,7 +17,7 @@
 Токен бота и номер чата берутся из переменных окружения TG_TOKEN и TG_CHAT.
 В коде и в репозитории их нет и быть не должно — они лежат в секретах GitHub.
 """
-import datetime, json, os, pathlib, subprocess, sys, time
+import datetime, hmac, json, os, pathlib, subprocess, sys, time
 import urllib.error, urllib.parse, urllib.request
 from html import escape
 
@@ -234,6 +234,7 @@ def once(wait=0, detail=False, persist=None):
     p = json.loads(PENDING.read_text(encoding="utf-8")) if PENDING.exists() else None
 
     verdict, letters, last_id = None, [], 0
+    schedule, accepted, handled = None, [], set()
     updates = tg("getUpdates", timeout=wait, allowed_updates='["message","callback_query"]')
     for u in updates:
         last_id = max(last_id, u.get("update_id", 0))
@@ -242,7 +243,22 @@ def once(wait=0, detail=False, persist=None):
         if cq:
             if str(cq.get("message", {}).get("chat", {}).get("id")) != str(CHAT):
                 continue
-            current = bool(p) and cq.get("message", {}).get("message_id") == p.get("msg_id")
+            mid = cq["message"].get("message_id")
+            action = cq.get("data", "")
+            ticket = action.startswith(("ticket:", "skip:ticket:"))
+            if ticket:
+                if schedule is None:
+                    schedule = json.loads(TOUR.read_text(encoding="utf-8"))
+                choice = ticket_choice(cq, schedule) if mid and mid not in handled else None
+                current = bool(choice)
+                if choice:
+                    handled.add(mid)
+                    if action.startswith("ticket:"):
+                        e, url, kind = choice
+                        e.update(ticketUrl=url, source=kind, status="on_sale")
+                        accepted.append(e)
+            else:
+                current = bool(p) and mid == p.get("msg_id")
             try:
                 tg("answerCallbackQuery", callback_query_id=cq["id"],
                    **({} if current else {"text": "Этот вопрос уже не актуален"}))
@@ -252,6 +268,8 @@ def once(wait=0, detail=False, persist=None):
                 if "query is too old" not in str(error).lower():
                     raise
                 print("Telegram уже не принимает ответ на всплывающее уведомление")
+            if ticket:
+                continue
             if current:
                 if cq.get("data") == REMOVE_YES: verdict = True
                 elif cq.get("data") == REMOVE_NO: verdict = False
@@ -279,20 +297,27 @@ def once(wait=0, detail=False, persist=None):
             for letter in letters:
                 f.write(json.dumps(letter, ensure_ascii=False) + "\n")
 
+    if accepted:
+        TOUR.write_text(json.dumps(schedule, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if verdict:
         remove_past_events(p)
     if verdict is not None:
         PENDING.unlink()
 
-    if persist and (letters or verdict is not None):
+    if persist and (letters or verdict is not None or accepted):
         persist()
-    elif verdict:
+    elif verdict or accepted:
         subprocess.run([sys.executable, str(HERE / "site.py"), "build"], check=True)
         subprocess.run([sys.executable, str(HERE / "deploy.py")], check=True)
 
     if last_id:
         tg("getUpdates", offset=last_id + 1, limit=1, timeout=0)
 
+    for mid in sorted(handled):
+        clear_keyboard(mid)
+    for event in accepted:
+        say(f'Добавил ссылку на билеты · {human(event["date"])} · {escape(event["city"])}. '
+            'Сайт обновится автоматически.')
     if verdict is not None:
         clear_keyboard(p["msg_id"])
     if letters:
@@ -310,7 +335,8 @@ def once(wait=0, detail=False, persist=None):
         dates = ", ".join(human(date) for date in p["dates"])
         say(f"Убрал из расписания: {dates}. Сайт обновится автоматически. "
             "Больше ничего делать не нужно.")
-    return (bool(verdict), bool(letters)) if detail else bool(verdict)
+    publish = bool(verdict or accepted)
+    return (publish, bool(letters)) if detail else publish
 
 
 def remove_past_events(question):
@@ -327,42 +353,108 @@ def remove_past_events(question):
     print(f"вычеркнуто из данных: {before - len(d['events'])}")
 
 # ------------------------------------------------------------------- сводка
-def report():
-    """Раз в неделю: чего у нас нет в афише и что перестало работать.
+def ticket_key(e, url, kind, day):
+    # Нельзя подставить другой URL, изменить событие или использовать старое
+    # предложение после правки афиши. В callback_data помещается только подпись.
+    payload = json.dumps([CHAT, day, e, url, kind], sort_keys=True).encode()
+    mac = hmac.new(TOKEN.encode(), payload, "sha256").hexdigest()[:32]
+    return f"ticket:{kind}:{day}:{mac}"
 
-    С понедельника, 10:00 по Москве. Если отправка не удалась,
-    повторяем при следующем запуске на той же неделе."""
+
+def ticket_proposal(e, show, today):
+    import reconcile
+    kind = "venue" if show.club else "operator"
+    code = ticket_key(e, show.url, kind, today.isoformat())
+    text = ("<b>Появились билеты</b>\n" + escape(reconcile.label(e)) +
+            (" · " + escape(e["time"]) if e.get("time") else "") +
+            "\n" + reconcile.link(show) + "\n\nДобавить эту ссылку на сайт?")
+    keyboard = {"inline_keyboard": [[{"text": "Добавить ссылку", "callback_data": code},
+                                     {"text": "Пропустить", "callback_data": "skip:" + code}]]}
+    return text, {"reply_markup": json.dumps(keyboard)}
+
+
+def ticket_choice(cq, schedule):
+    code = cq.get("data", "").removeprefix("skip:")
+    parts = code.split(":")
+    if len(parts) != 4 or parts[1] not in ("venue", "operator") or not code.isascii():
+        return None
+    kind, day = parts[1:3]
+    today = msk().date()
+    if not (today - datetime.timedelta(days=6)).isoformat() <= day <= today.isoformat():
+        return None
+    for entity in cq["message"].get("entities", []):
+        url = entity.get("url", "")
+        if entity.get("type") != "text_link" or not url.startswith("https://"):
+            continue
+        for e in schedule["events"]:
+            if e.get("ticketUrl") or e["status"] == "on_sale" or e["date"] < today.isoformat():
+                continue
+            if hmac.compare_digest(code, ticket_key(e, url, kind, day)):
+                return e, url, kind
+    return None
+
+
+def chunks(lines):
+    block = ""
+    for line in lines:
+        if len(block) + len(line) > 3700 and block:
+            yield block
+            block = ""
+        block = (block + "\n" + line).strip()
+    if block:
+        yield block
+
+
+def weekly_messages(today):
+    import reconcile
+    data = json.loads(TOUR.read_text(encoding="utf-8"))
+    lines, proposals = reconcile.review(data, today)
+    try:
+        dns = subprocess.run([sys.executable, str(HERE / "dns.py"), "check"],
+                             capture_output=True, text=True, timeout=90)
+        if dns.returncode or "сменились" in dns.stdout:
+            lines.append("\n<b>DNS</b>\n" + escape(dns.stdout.strip() or "Не удалось проверить записи"))
+    except (OSError, subprocess.TimeoutExpired):
+        lines.append("Не удалось проверить DNS.")
+    for body in chunks(lines):
+        yield body, {}
+    for event, show in proposals:
+        yield ticket_proposal(event, show, today)
+
+
+def report(vps=False):
+    """Отправляем один раз в неделю. На VPS отдельное состояние вне Git
+    позволяет продолжить после сбоя, не блокируя обработку кнопок."""
     now = msk()
     if now.weekday() == 0 and now.hour < 10:
-        print(f"не время для сводки ({now:%a %H:%M} мск)"); return
+        return
     week = f"{now.isocalendar().year}-{now.isocalendar().week}"
+    state = pathlib.Path.home() / ".local/state/linda-afisha/weekly.json"
     if done_read().get("report") == week:
-        print("сводка на этой неделе уже была"); return
-
-    out = []
-    for script, cmd, title in (("site.py", "scan",  "Сверка с чужой афишей"),
-                               ("site.py", "times", "Время начала"),
-                               ("site.py", "check", "Проверка ссылок"),
-                               ("dns.py",  "check", "Зона DNS")):
-        r = subprocess.run([sys.executable, str(HERE / script), cmd],
-                           capture_output=True, text=True)
-        body = (r.stdout or r.stderr).strip()
-        if script == "site.py" and cmd == "check" and "БИТАЯ" not in body:
-            body = "все ссылки живые"
-        if cmd == "times":
-            # «не удалось сверить» в сводке не нужно: там площадки, которые
-            # времени вовсе не публикуют, и список не меняется неделями.
-            body = body.split("не удалось сверить")[0].strip() or "время везде совпадает"
-        out.append(f"<b>{title}</b>\n<pre>{escape(body[:1500], quote=False)}</pre>")
-
-    soon = [e for e in events() if e["status"] != "on_sale"]
-    if soon:
-        out.append("<b>Ещё без билетов</b>\n" + "\n".join(
-            escape(f'· {human(e["date"])} — {e["city"]}' +
-                   (f' · {e["venue"]}' if e.get("venue") else ""), quote=False)
-            for e in soon))
-    say("\n\n".join(out))
-    done_write(report=week)
+        print("сводка на этой неделе уже была")
+        return
+    saved = {}
+    if vps:
+        state.parent.mkdir(parents=True, exist_ok=True)
+        if state.exists():
+            saved = json.loads(state.read_text())
+        if saved.get("week") == week and saved.get("sent"):
+            return
+    if saved.get("week") != week:
+        saved = {"week": week, "queue": list(weekly_messages(now.date()))}
+    if not saved["queue"]:
+        raise RuntimeError("Недельная сверка не сформировала сообщение")
+    while saved["queue"]:
+        text, params = saved["queue"][0]
+        say(text, **params)
+        saved["queue"].pop(0)
+        if vps:
+            saved["sent"] = not saved["queue"]
+            tmp = state.with_suffix(".tmp")
+            tmp.write_text(json.dumps(saved, ensure_ascii=False))
+            tmp.replace(state)
+    if not vps:
+        done_write(report=week)
     print("сводка отправлена")
 
 
@@ -390,7 +482,7 @@ def whoami():
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     run = {"ask": ask, "apply": apply, "listen": listen,
-           "report": report, "whoami": whoami}.get(cmd)
+           "report": report, "weekly": lambda: report(vps=True), "whoami": whoami}.get(cmd)
     if not run:
         sys.exit(__doc__)
     try:

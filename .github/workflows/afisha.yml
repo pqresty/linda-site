@@ -1,7 +1,6 @@
 name: Афиша
 
-# При AFISHA_RUNTIME=vps здесь остаётся только сводка. Очередь Telegram
-# читает один постоянный процесс на VPS.
+# При AFISHA_RUNTIME=vps опросом и недельной сверкой занимаются службы VPS.
 on:
   schedule:
     - cron: "7 * * * *"
@@ -21,6 +20,7 @@ permissions:
 
 jobs:
   afisha:
+    if: ${{ vars.AFISHA_RUNTIME != 'vps' }}
     runs-on: ubuntu-latest
     timeout-minutes: 70
     env:
@@ -45,7 +45,6 @@ jobs:
 
       - name: Недельная сводка
         if: ${{ !inputs.pending_only }}
-        continue-on-error: true
         run: python3 build/watch.py report
 
       # Слушаем чат до конца часа. Нажали «Да, убрать» — выходим раньше и публикуем.
