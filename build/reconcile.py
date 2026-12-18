@@ -268,14 +268,16 @@ def direct(events, result, petter):
     for url, (page, err) in pages(urls).items():
         txt = visible(page)
         for e in urls[url]:
-            if err or not ARTIST.search(txt):
+            # В зале Кассы.ру заголовок появляется после загрузки JS, а событие уже есть в JSON-LD.
+            structured = any(
+                str(o.get("startDate", ""))[:10] == e["date"] and ARTIST.search(str(o.get("name", "")))
+                for o in objects(page))
+            if err or (not structured and not ARTIST.search(txt)):
                 result.links.append(label(e) + " — " + (err or "не удалось прочитать карточку"))
                 continue
             when = dt.date.fromisoformat(e["date"])
             pattern = rf'\b0?{when.day} {MONTHS[when.month-1]} {when.year}\b'
-            date_ok = re.search(pattern, txt, re.I) or any(
-                str(o.get("startDate",""))[:10] == e["date"] and ARTIST.search(o.get("name",""))
-                for o in objects(page))
+            date_ok = structured or re.search(pattern, txt, re.I)
             if not date_ok:
                 partial = rf'\b0?{when.day} {MONTHS[when.month-1]}\b(?! 20\d\d)'
                 if not re.search(partial, txt, re.I):

@@ -31,6 +31,19 @@ class Comparison(unittest.TestCase):
         ):
             self.assertEqual(r.key(city, name), r.key(city, alias))
 
+    def test_ticket_hall_with_only_structured_data(self):
+        event = dict(EVENT, ticketUrl="https://example.org/hall/")
+        for name, date, valid in (("Линда", EVENT["date"], True),
+                                  ("Другой артист", EVENT["date"], False),
+                                  ("Линда", "2027-01-01", False)):
+            obj = {"@type": "MusicEvent", "name": name, "startDate": date + "T19:00:00+03:00"}
+            page = '<script type="application/ld+json">' + json.dumps(obj) + '</script>'
+            result = r.Results()
+            with patch.object(r, "pages", return_value={event["ticketUrl"]: (page, "")}):
+                r.direct([event], result, set())
+            self.assertEqual(bool(result.shows), valid)
+            self.assertEqual(bool(result.links), not valid)
+
     def test_prefer_club(self):
         found = r.Results(shows={SHOW})
         r.kare(CARD, found, NOW.date())
