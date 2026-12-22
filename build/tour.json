@@ -283,6 +283,18 @@
       "status": "unknown"
     },
     {
+      "id": "2027-03-17-chekhov-druzhba",
+      "date": "2027-03-17",
+      "city": "Чехов",
+      "venue": "ДК «Дружба»",
+      "time": "19:00",
+      "status": "on_sale",
+      "source": "operator",
+      "venuePage": "https://a-rec.ru/events/linda-chehov-17-marta",
+      "ticketUrl": "https://iframeab-pre12959.intickets.ru/seance/79007137/#abiframe",
+      "validFrom": "2026-12-22"
+    },
+    {
       "id": "2027-03-18-msk-disco-hit",
       "date": "2027-03-18",
       "city": "Москва",
