@@ -365,8 +365,10 @@ def ticket_proposal(e, show, today):
     import reconcile
     kind = "venue" if show.club else "operator"
     code = ticket_key(e, show.url, kind, today.isoformat())
-    text = ("<b>Появились билеты</b>\n" + escape(reconcile.label(e)) +
-            (" · " + escape(e["time"]) if e.get("time") else "") +
+    details = dict(e, venue=e.get("venue") or show.venue)
+    when = e.get("time") or show.time
+    text = ("<b>Появились билеты</b>\n" + escape(reconcile.label(details)) +
+            (" · " + escape(when) if when else "") +
             "\n" + reconcile.link(show) + "\n\nДобавить эту ссылку на сайт?")
     keyboard = {"inline_keyboard": [[{"text": "Добавить ссылку", "callback_data": code},
                                      {"text": "Пропустить", "callback_data": "skip:" + code}]]}

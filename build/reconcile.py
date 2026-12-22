@@ -42,7 +42,7 @@ def key(city, venue):
     for alias, name in (
         ("академ", "академ"), ("автозавод", "рвб"), ("рукивверх", "рвб"),
         ("aurora", "аврора"), ("аврора", "аврора"), ("petter", "petter"),
-        ("петтер", "petter"), ("кареклуб", "каре"), ("кремлевск", "кремль"),
+        ("бериот", "бериот"), ("петтер", "petter"), ("кареклуб", "каре"), ("кремлевск", "кремль"),
         ("люстра", "люстра"), ("lюstra", "люстра"), ("lustra", "люстра"),
         ("abrikos", "абрикос"), ("родня", "родня"), ("palazzo", "palazzo"),
         ("teatro", "teatro"), ("праймхолл", "primehall"), ("максимилианс", "max"),
@@ -248,7 +248,8 @@ def maximilians(city, root, page, result):
 
 
 def label(e):
-    return f"{dt.date.fromisoformat(e['date']):%d.%m.%Y} · {e['city']} · {e.get('venue', '')}"
+    return " · ".join(filter(None, (dt.date.fromisoformat(e["date"]).strftime("%d.%m.%Y"),
+                                    e["city"], e.get("venue"))))
 
 
 def direct(events, result, petter):
@@ -358,6 +359,19 @@ def comparison(data, result, today):
     for s in result.shows:
         if s.date >= today.isoformat():
             other[s.group].append(s)
+    # Когда на сайте известны только дата и город, сопоставляем единственную
+    # площадку. При нескольких вариантах оставляем расхождение для проверки.
+    for group in list(ours):
+        if group[2] or len(ours[group]) != 1:
+            continue
+        candidates = [k for k in other if k[:2] == group[:2]]
+        if len(candidates) != 1 or sum(len(v) for k, v in ours.items() if k[:2] == group[:2]) != 1:
+            continue
+        candidate = candidates[0]
+        if any(i["date"] == group[0] and key(i["city"], i.get("venue", ""))[0] == group[1]
+               for i in data.get("ignored", [])):
+            continue
+        ours[candidate] = ours.pop(group)
     missing, extra, verify, unknown, soon, proposals = [], [], [], [], [], []
     general = bool(result.checked.intersection({"Ticketland", "Rolld", "Яндекс Афиша"}))
     for group, events in sorted(ours.items()):

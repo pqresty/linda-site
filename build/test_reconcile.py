@@ -44,6 +44,20 @@ class Comparison(unittest.TestCase):
             self.assertEqual(bool(result.shows), valid)
             self.assertEqual(bool(result.links), not valid)
 
+    def test_no_venue_yet(self):
+        event = {k:v for k,v in EVENT.items() if k != "venue"}
+        result = r.Results(shows={SHOW}, checked={"Ticketland"})
+        text, offers = check(result, [event])
+        self.assertNotIn("у нас нет", text)
+        self.assertEqual(offers, [(event, SHOW)])
+        message, _ = w.ticket_proposal(event, SHOW, NOW.date())
+        self.assertIn(SHOW.venue, message)
+        self.assertIn(SHOW.time, message)
+        self.assertFalse(check(result, [event], [EVENT])[1])
+        result.shows.add(r.Show(SHOW.date, SHOW.city, "Другой зал", SHOW.time,
+                                "Ticketland", SHOW.url, True))
+        self.assertFalse(check(result, [event])[1])
+
     def test_prefer_club(self):
         found = r.Results(shows={SHOW})
         r.kare(CARD, found, NOW.date())

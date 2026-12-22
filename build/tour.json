@@ -86,6 +86,23 @@
       "ticketUrl": "https://iframeab-pre2535.intickets.ru/seance/73228697/"
     },
     {
+      "id": "2027-01-30-msk-beriot",
+      "date": "2027-01-30",
+      "city": "Москва",
+      "venue": "Бериот",
+      "time": "19:00",
+      "status": "on_sale",
+      "source": "operator",
+      "ticketUrl": "https://www.afisha.ru/concert/linda-6064187/",
+      "validFrom": "2026-12-22"
+    },
+    {
+      "id": "2027-02-05-makhachkala",
+      "date": "2027-02-05",
+      "city": "Махачкала",
+      "status": "unknown"
+    },
+    {
       "id": "2027-02-12-msk-academ",
       "date": "2027-02-12",
       "city": "Москва",
@@ -258,6 +275,12 @@
       "ticketUrl": "https://essentuki.kassy.ru/events/koncerty-i-shou/6-1092/hall/?t=1797577691",
       "validFrom": "2026-12-17T09:42:15+03:00",
       "venuePage": "https://essentuki.kassy.ru/events/koncerty-i-shou/6-1092/"
+    },
+    {
+      "id": "2027-03-15-maykop",
+      "date": "2027-03-15",
+      "city": "Майкоп",
+      "status": "unknown"
     },
     {
       "id": "2027-03-18-msk-disco-hit",
